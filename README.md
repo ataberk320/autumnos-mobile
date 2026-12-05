@@ -2,6 +2,7 @@ Repairing missing and spaghetti codes.<br>
 <br>
 
 **Disclaimer:** Some parts may be AI-Generated (minimally)
+**Disclaimer 2:** This project is currently on testing process, there can be some AI patches and bugs!
 <br>
 **AI usually used for tidying codes and debugging.*
 
