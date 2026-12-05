@@ -17,9 +17,7 @@ AutumnOS is an Linux-based operating system project developed for RV64 (RISC-V)/
 * **ChatTunnel**: A SHM based IPC communication mechanism.
 * **AutixSurf**: Layer manager for window manager.
 * **Tabloader**: A kernel driver which loads HAL and API tables by address globally.
-* **Coder**: A kernel driver which generates a status code for trigger an event on userspace / like IPC communicating but in kernel-space. (Cancelled now)
 * **Symbol loader**: An installer for API and HAL libraries before SysUI process.
-* **Autumn Virtual Machine**: A memfd based virtual machine for handling heavy processes. (Cancelled)
 * **Whike**: AutumnOS's own C standard like library (includes math and time functions)
 --------------------------------------------------------
 # Tested Hardwares 
