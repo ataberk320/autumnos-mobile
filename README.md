@@ -23,9 +23,7 @@ AutumnOS is an Linux-based operating system project developed for RV64 (RISC-V)/
 * **Whike**: AutumnOS's own C standard like library (includes math and time functions)
 --------------------------------------------------------
 # Tested Hardwares 
-* Allwinner D1 - MangoPi MQ-Pro (Pink Variation/ v1.4): RSOD driver and session working successfully.
-* QEMU: Worked perfectly.
-* **Casper Nirvana NB S100* - **To be tested.**
+* **Casper Nirvana NB S100* - Trying on work
 --------------------------------------------------------
 Working drivers on QEMU VM test:
 
