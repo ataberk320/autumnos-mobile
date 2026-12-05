@@ -16,10 +16,10 @@ AutumnOS is an Linux-based operating system project developed for RV64 (RISC-V)/
 * **Dual Audio Subsystem**: An audio subsystem which supports OSS and ALSA
 * **ChatTunnel**: A SHM based IPC communication mechanism.
 * **AutixSurf**: Layer manager for window manager.
-* **Tabloader**: A kernel driver which loads HAL and API tables globally.
-* **Coder**: A kernel driver which generates a status code for trigger an event on userspace / like IPC communicating but in kernel-space. (ON WORK)
+* **Tabloader**: A kernel driver which loads HAL and API tables by address globally.
+* **Coder**: A kernel driver which generates a status code for trigger an event on userspace / like IPC communicating but in kernel-space. (Cancelled now)
 * **Symbol loader**: An installer for API and HAL libraries before SysUI process.
-* **Autumn Virtual Machine**: A memfd based virtual machine for handling heavy processes.
+* **Autumn Virtual Machine**: A memfd based virtual machine for handling heavy processes. (Cancelled)
 * **Whike**: AutumnOS's own C standard like library (includes math and time functions)
 --------------------------------------------------------
 # Tested Hardwares 
@@ -27,11 +27,7 @@ AutumnOS is an Linux-based operating system project developed for RV64 (RISC-V)/
 --------------------------------------------------------
 Working drivers on QEMU VM test:
 
-- DRM
-- Dual Audio Subsystem (I tested only OSS)
-- Ethernet (No exception but not sure)
-- **Rfkill (WiFi, Bluetooth)* - **To be tested**
-- **Backlight* - **To be tested**
+- DRM (Working on Nirvana S100 and MangoPi MQ-Pro
 ---------------------
 # Linux Source Code:
 This system is based on Linux 6.1 now, To pull original tarball:<br>
@@ -42,7 +38,7 @@ tar -xf linux-6.1-rc3.tar.xz
 cd linux-6.1-rc3
 ```
 --------------------
-**Licensing:** AutumnOS original components, Sooraavali User Interface, theme icons are licensed under GPL-3.0. The Linux kernel (6.1.x) and kernel-derived components retain their respective original licenses, including GPL-2.0-only where applicable.
+**Licensing:** AutumnOS original components, Sooraavali User Interface, theme icons are licensed under GPL-3.0. The Linux kernel (6.1.0-r3) and kernel-derived components retain their respective original licenses, including GPL-2.0-only where applicable.
 
 # Third party:
 * **libdrm** — MIT
