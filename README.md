@@ -23,12 +23,19 @@ AutumnOS is an Linux-based operating system project developed for RV64 (RISC-V)/
 * **Symbol loader**: An installer for API and HAL libraries before SysUI process.
 * **Whike**: AutumnOS's own C standard like library (includes math and time functions)
 --------------------------------------------------------
-# Tested Hardwares 
-* **Casper Nirvana NB S100* - Trying on work
---------------------------------------------------------
-Working drivers on QEMU VM test:
 
-- DRM (Working on Nirvana S100 and MangoPi MQ-Pro
+Drivers:
+
+- DRM -> Hardware Tested ✅️
+- AutixSurf -> Under testing
+- ChatTunnel -> Implemented 😐
+- Tabloader -> Hardware tested ✅️
+- Symbol Loader -> Hardware Tested ✅️
+- V4L2 -> Implemented 😐
+- Coder -> Cancelled ❌️
+- HAL -> Partial 👍
+- Audio System -> QEMU tested ✔️
+
 ---------------------
 # Linux Source Code:
 This system is based on Linux 6.1 now, To pull original tarball:<br>
