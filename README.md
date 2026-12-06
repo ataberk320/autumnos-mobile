@@ -4,7 +4,6 @@ Repairing missing and spaghetti codes.<br>
 **Disclaimer:** Some parts may be AI-Generated (minimally)<br>
 **Disclaimer 2:** This project is currently on testing process, there can be some AI patches and bugs!
 
-<br> Sorry for wrong info about kernel version and old invalid informations. Changed README.
 
 <br>
 **AI usually used for tidying codes and debugging.*
