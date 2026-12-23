@@ -1,0 +1,61 @@
+policy_module(AutumnSysPolicy, 0.1.0)
+
+gen_require(`
+    type init_t;
+')
+
+type AutumnSysPolicy_sysui_t;
+domain_type(AutumnSysPolicy_sysui_t)
+role system_r types AutumnSysPolicy_sysui_t;
+
+type AutumnSysPolicy_user_t;
+domain_type(AutumnSysPolicy_user_t)
+role system_r types AutumnSysPolicy_user_t;
+
+type AutumnSysPolicy_conf_t;
+files_config_file(AutumnSysPolicy_conf_t)
+
+type AutumnSysPolicy_pinconf_t;
+files_config_file(AutumnSysPolicy_pinconf_t)
+
+files_search_etc(AutumnSysPolicy_sysui_t)
+files_search_etc(AutumnSysPolicy_user_t)
+
+manage_files_pattern(AutumnSysPolicy_sysui_t, AutumnSysPolicy_conf_t, AutumnSysPolicy_conf_t)
+
+read_files_pattern(AutumnSysPolicy_user_t, AutumnSysPolicy_conf_t, AutumnSysPolicy_conf_t)
+
+manage_dirs_pattern(AutumnSysPolicy_sysui_t, AutumnSysPolicy_pinconf_t, AutumnSysPolicy_pinconf_t)
+
+manage_files_pattern(AutumnSysPolicy_sysui_t, AutumnSysPolicy_pinconf_t, AutumnSysPolicy_pinconf_t)
+
+type AutumnSysPolicy_session_t;
+type AutumnSysPolicy_session_exec_t;
+
+domain_type(AutumnSysPolicy_session_t)
+role system_r types AutumnSysPolicy_session_t;
+domain_entry_file(AutumnSysPolicy_session_t, AutumnSysPolicy_session_exec_t)
+domtrans_pattern(AutumnSysPolicy_init_t, AutumnSysPolicy_session_exec_t, AutumnSysPolicy_session_t)
+allow init_t AutumnSysPolicy_session_t:process rlimitinh;
+
+type AutumnSysPolicy_sysui_exec_t;
+
+domain_entry_file( AutumnSysPolicy_sysui_t, AutumnSysPolicy_sysui_exec_t)
+
+domtrans_pattern(AutumnSysPolicy_session_t, AutumnSysPolicy_sysui_exec_t, AutumnSysPolicy_sysui_t)
+
+type AutumnSysPolicy_strace_t;
+type AutumnSysPolicy_strace_exec_t;
+
+domain_type(AutumnSysPolicy_strace_t)
+domain_entry_file(AutumnSysPolicy_strace_t, AutumnSysPolicy_strace_exec_t)
+
+domtrans_pattern(AutumnSysPolicy_session_t, AutumnSysPolicy_strace_exec_t, AutumnSysPolicy_strace_t)
+domtrans_pattern(AutumnSysPolicy_strace_t, AutumnSysPolicy_sysui_exec_t, AutumnSysPolicy_sysui_t)
+allow AutumnSysPolicy_strace_t AutumnSysPolicy_sysui_t:process ptrace;
+
+type AutumnSysPolicy_init_t;
+type AutumnSysPolicy_init_exec_t;
+domain_type(AutumnSysPolicy_init_t)
+domain_entry_file(AutumnSysPolicy_init_t, AutumnSysPolicy_init_exec_t)
+
