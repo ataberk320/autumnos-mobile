@@ -1,3 +1,4 @@
+#include <stdio.h>
 
 #ifndef IO_H
 #define IO_H
@@ -11,6 +12,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
+#include <unistd.h>
 
 /* =========================================
  * AutumnOS File Flags
@@ -61,6 +63,8 @@
 #define SYS_LINUX_CLOSE      3
 #define SYS_LINUX_LSEEK      8
 #define SYS_LINUX_OPENAT     257
+#define SYS_LINUX_MKDIRAT    258
+#define SYS_LINUX_UNLINKAT   263
 
 static inline long _AutumnSys_Syscall1(long n, long a0)
 {
@@ -125,6 +129,8 @@ static inline long _AutumnSys_Syscall4(
 #define SYS_LINUX_CLOSE      57
 #define SYS_LINUX_LSEEK      62
 #define SYS_LINUX_OPENAT     56
+#define SYS_LINUX_MKDIRAT    34
+#define SYS_LINUX_UNLINKAT   35
 
 static inline long _AutumnSys_Syscall1(long n, long a0)
 {
@@ -190,6 +196,8 @@ static inline long _AutumnSys_Syscall4(
 #define SYS_LINUX_CLOSE      57
 #define SYS_LINUX_LSEEK      62
 #define SYS_LINUX_OPENAT     56
+#define SYS_LINUX_MKDIRAT    34
+#define SYS_LINUX_UNLINKAT   35
 
 static inline long _AutumnSys_Syscall1(long n, long a0)
 {
@@ -256,6 +264,24 @@ static inline long _AutumnSys_Syscall4(
 
 /* openat(dirfd, path, flags, mode) */
 
+static inline int _AutumnSys_ioOpenAt(
+    int dirfd,
+    const char *path,
+    int flags,
+    int mode)
+{
+    long ret = _AutumnSys_Syscall4(
+        SYS_LINUX_OPENAT,
+        dirfd,
+        (long)path,
+        (long)flags,
+        (long)mode
+    );
+
+    return (int)ret;
+}
+
+
 static inline int _AutumnSys_ioOpen(
     const char *path,
     int flags,
@@ -298,6 +324,32 @@ static inline ssize_t _AutumnSys_ioWrite(
     );
 }
 
+static inline int _AutumnSys_ioMkdirAt(
+    int dirfd,
+    const char *path,
+    int mode)
+{
+    return (int)_AutumnSys_Syscall3(
+        SYS_LINUX_MKDIRAT,
+        (long)dirfd,
+        (long)path,
+        (long)mode
+    );
+}
+
+static inline int _AutumnSys_ioUnlinkAt(
+    int dirfd,
+    const char *path,
+    int flags)
+{
+    return (int)_AutumnSys_Syscall3(
+        SYS_LINUX_UNLINKAT,
+        (long)dirfd,
+        (long)path,
+        (long)flags
+    );
+}
+
 static inline int _AutumnSys_ioClose(int fd)
 {
     return (int)_AutumnSys_Syscall1(
@@ -317,6 +369,19 @@ static inline off_t _AutumnSys_ioLseek(
         (long)offset,
         (long)whence
     );
+}
+
+static inline int _AutumnSys_ioRename(
+    const char *oldpath,
+    const char *newpath)
+{
+    return rename(oldpath, newpath);
+}
+
+static inline int _AutumnSys_ioUnlink(
+    const char *pathname)
+{
+    return unlink(pathname);
 }
 
 #endif
