@@ -11,8 +11,8 @@
 
 void getminput(const char *prompt, char *buf, size_t max_len) {
 	struct termios oldt, newt;
-	int i = 0;
-	char ch;
+	size_t i = 0;
+	int ch;
 
 	printf("%s", prompt);
 	fflush(stdout);
@@ -24,7 +24,7 @@ void getminput(const char *prompt, char *buf, size_t max_len) {
 
 	while (1) {
         	ch = getchar();
-        	if (ch == '\n' || ch == '\r') {
+        	if (ch == EOF || ch == '\n' || ch == '\r') {
             		buf[i] = '\0';
             		break;
         	}
@@ -36,7 +36,7 @@ void getminput(const char *prompt, char *buf, size_t max_len) {
             		}
         	}
 		else if (i < max_len - 1) {
-            		buf[i++] = ch;
+            		buf[i++] = (char)ch;
             		printf("*");
             		fflush(stdout);
         	}
@@ -122,16 +122,22 @@ int main(int argc, char *argv[]) {
 	if (ruid != 0) {
 		int test = _AutumnSys_ioOpen(PSW_FILE, A_RDONLY, 0);
 		if (test < 0) {
-			setpswd();
+			fprintf(stderr, "autumn-sudo: Error: System password file not initialized. Run as root first.\n");
+			return 1;
 		}
-		else {
-			_AutumnSys_ioClose(test);
-		}
+		_AutumnSys_ioClose(test);
 
 		if (!verify()) {
 			const char *err = "autumn-sudo: Error: Wrong password!\n";
 			write(STDERR_FILENO, err, strlen(err));
 			return 1;
+		}
+	} else {
+		int test = _AutumnSys_ioOpen(PSW_FILE, A_RDONLY, 0);
+		if (test < 0) {
+			setpswd();
+		} else {
+			_AutumnSys_ioClose(test);
 		}
 	}
 

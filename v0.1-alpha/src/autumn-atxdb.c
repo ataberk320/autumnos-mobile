@@ -191,18 +191,20 @@ int main(void) {
                 if (n > 0) {
                     write(master_fd, buf, n); //redirect output(command) to mksh
                 } else if (n <= 0) {
-                    break;
+                    goto cleanup_session;
                 }
             } else if (fd == master_fd) {
                 ssize_t n = read(master_fd, buf, sizeof(buf)); //send tty output to usb bulk
                 if (n > 0) {
                     write(ep_in_fd, buf, n);
                 } else if (n <= 0) {
-                    break;
+                    goto cleanup_session;
                 }
             }
         }
     }
+
+cleanup_session:
 
     close(master_fd);
     close(epoll_fd);

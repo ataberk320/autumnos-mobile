@@ -104,12 +104,12 @@ static int daemonize_tempsecd(void)
     if (dup2(fd, STDIN_FILENO) < 0 ||
         dup2(fd, STDOUT_FILENO) < 0 ||
         dup2(fd, STDERR_FILENO) < 0) {
-        close(fd);
+        _AutumnSys_ioClose(fd);
         return -1;
     }
 
     if (fd > STDERR_FILENO)
-        close(fd);
+        _AutumnSys_ioClose(fd);
 
     return 0;
 }

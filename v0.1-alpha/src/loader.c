@@ -20,14 +20,18 @@
 static void* loaded_handles[MAX_HANDLES];
 static int handle_count = 0;
 
-typedef int (*hal_init_func_t)(void);
+typedef int (*hal_init_func_t)(SYM_TAB*);
 typedef void (*api_init_func_t)(SYM_TAB*);
 
 SYM_TAB *symb = NULL;
 
 void load_hal_directory(int tab_fd, const char *base_path) {
+    (void)tab_fd;
     DIR *dir = opendir(base_path);
-    if (!dir) return;
+    if (!dir) {
+        perror("loader: Cannot open HAL directory");
+        return;
+    }
 
     struct dirent *entry;
     while ((entry = readdir(dir)) != NULL) {
@@ -66,8 +70,15 @@ void load_hal_directory(int tab_fd, const char *base_path) {
                     dlerror();
                     hal_init_func_t hal_init = (hal_init_func_t)dlsym(handle, "hal_init");
                     if (hal_init) {
-                        int ret = hal_init();
-                        printf("loader: HAL Init Success (code: %d) -> [%s]\n", ret, entry->d_name);
+                        int ret = hal_init(symb);
+                        if (ret == 0) {
+                            printf("loader: HAL Init Success: %s\n",
+                                   entry->d_name);
+                        } else {
+                            fprintf(stderr,
+                                    "loader: HAL Init failed (code: %d): [%s]\n",
+                                    ret, entry->d_name);
+                        }
                     } else {
                         printf("loader: HAL Notice: [%s] has no hal_init function.\n", entry->d_name);
                     }
@@ -80,7 +91,10 @@ void load_hal_directory(int tab_fd, const char *base_path) {
 
 void load_api_directory(const char *base_path, SYM_TAB *target_symb) {
     DIR *dir = opendir(base_path);
-    if (!dir) return;
+    if (!dir) {
+        perror("loader: Cannot open API directory");
+        return;
+    }
 
     struct dirent *entry;
     while ((entry = readdir(dir)) != NULL) {
@@ -120,9 +134,9 @@ void load_api_directory(const char *base_path, SYM_TAB *target_symb) {
                     api_init_func_t api_init = (api_init_func_t)dlsym(handle, "api_init");
                     if (api_init) {
                         api_init(target_symb);
-                        printf("loader: API Symbols Mapped -> [%s]\n", entry->d_name);
+                        printf("loader: API Symbols Mapped: %s\n", entry->d_name);
                     } else {
-                        printf("loader: API Notice: [%s] has no api_init function (Pure wrapper).\n", entry->d_name);
+                        printf("loader: API Notice: %s has no api_init function (Pure wrapper).\n", entry->d_name);
                     }
                 }
             }
@@ -147,29 +161,31 @@ void ldinit() {
 
     int tab_fd = _AutumnSys_ioOpen("/dev/tabldev", A_RDWR, 0);
     if (tab_fd < 0) {
-        perror("loader -> tabldev: Error");
-        exit(1);
+        perror("loader: /dev/tabldev unavailable; continuing without kernel table registration");
     }
 
     symb = (SYM_TAB*)calloc(1, sizeof(SYM_TAB));
 
     if (!symb) {
         perror("loader: Cannot allocate SYM_TAB");
-        close(tab_fd);
+        if (tab_fd >= 0) _AutumnSys_ioClose(tab_fd);
         exit(EXIT_FAILURE);
     }
-
-    printf("loader: Notify: Scanning and loading hardware layers from /usr/lib/hal...\n");
-    load_hal_directory(tab_fd, "/usr/lib/hal");
 
     printf("loader: Notify: Scanning and loading system APIs from /usr/lib/api...\n");
     load_api_directory("/usr/lib/api", symb);
 
-    unsigned long glob_tab_ptr = (unsigned long)symb;
-    if (ioctl(tab_fd, IOCTBLREGSRV, glob_tab_ptr) == 0) {
-        printf("SYM_TAB Address mapped to Tabloader device: %p\n", (void*)glob_tab_ptr);
-    }
-    else {
-        perror("loader: Error: ");
+    printf("loader: Notify: Scanning and loading hardware layers from /usr/lib/hal...\n");
+    load_hal_directory(tab_fd, "/usr/lib/hal");
+
+    if (tab_fd >= 0) {
+        unsigned long glob_tab_ptr = (unsigned long)symb;
+        if (ioctl(tab_fd, IOCTBLREGSRV, glob_tab_ptr) == 0) {
+            printf("SYM_TAB Address registered with Tabloader device: %p\n",
+                   (void*)glob_tab_ptr);
+        } else {
+            perror("loader: Table registration failed");
+        }
+        _AutumnSys_ioClose(tab_fd);
     }
 }
