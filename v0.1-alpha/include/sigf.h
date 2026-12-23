@@ -5,8 +5,10 @@
 
 extern sigjmp_buf jump_buffer;
 int set_sig();
+int set_sig_report(void);
+int set_sig_report(void);
+int set_sig_report(void);
 void atmsig_handle(int sig, siginfo_t *si, void *unused);
-void atm_rsod(int sig, siginfo_t *si, void *unused);
 const char* get_sig_name(int sig, char* buffer);
 
 #endif
