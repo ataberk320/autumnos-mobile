@@ -1,0 +1,7 @@
+/etc/sys\.conf          -- gen_context(system_u:object_r:AutumnSysPolicy_conf_t,s0)
+/etc/autumn             -d gen_context(system_u:object_r:AutumnSysPolicy_pinconf_t,s0)
+/etc/autumn/pin\.hash   -- gen_context(system_u:object_r:AutumnSysPolicy_pinconf_t,s0)
+/usr/bin/session    -- gen_context(system_u:object_r:AutumnSysPolicy_session_exec_t,s0)
+/usr/bin/sysui      -- gen_context(system_u:object_r:AutumnSysPolicy_sysui_exec_t,s0)
+/usr/bin/strace -- gen_context(system_u:object_r:AutumnSysPolicy_strace_exec_t,s0)
+/sbin/init -- gen_context(system_u:object_r:AutumnSysPolicy_init_exec_t,s0)
