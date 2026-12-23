@@ -48,3 +48,17 @@ void CreateButton(FbDev* screen, FT_Face face, ButtonWidget* btn) {
     	symb->gfx->DrawButton(screen, face, btn->x, btn->y, btn->width, btn->height, 15, current_color, btn->text, 0x00000000, NULL);
 }
 
+void api_init(SYM_TAB* target_symb) {
+    static WIDGET_API widget_api = {
+        .SetBtnEnv = Button_Set,
+        .SpawnButton = CreateButton,
+        .IsTouchEvent = ChkTouchEv,
+        .SpawnElTimer = NULL
+    };
+
+    if (target_symb) {
+        target_symb->wid = &widget_api;
+    }
+}
+
+

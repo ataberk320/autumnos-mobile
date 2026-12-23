@@ -1,0 +1,16 @@
+<RCC>
+    <qresource prefix="/Sooraavali">
+        <file alias="UI_Button.qml">../UI/UntitledProject1/UntitledProject1Content/UI_Widgets/UI_Button.qml</file>
+        <file alias="UI_CheckBox.qml">../UI/UntitledProject1/UntitledProject1Content/UI_Widgets/UI_CheckBox.qml</file>
+        <file alias="UI_ExpList.qml">../UI/UntitledProject1/UntitledProject1Content/UI_Widgets/UI_ExpList.qml</file>
+        <file alias="UI_List.qml">../UI/UntitledProject1/UntitledProject1Content/UI_Widgets/UI_List.qml</file>
+        <file alias="UI_MiniList.qml">../UI/UntitledProject1/UntitledProject1Content/UI_Widgets/UI_MiniList.qml</file>
+        <file alias="UI_RadioButton.qml">../UI/UntitledProject1/UntitledProject1Content/UI_Widgets/UI_RadioButton.qml</file>
+        <file alias="UI_Slider.qml">../UI/UntitledProject1/UntitledProject1Content/UI_Widgets/UI_Slider.qml</file>
+        <file alias="UI_Tab.qml">../UI/UntitledProject1/UntitledProject1Content/UI_Widgets/UI_Tab.qml</file>
+        <file alias="UI_TextBox.qml">../UI/UntitledProject1/UntitledProject1Content/UI_Widgets/UI_TextBox.qml</file>
+        <file alias="UI_TreeView.qml">../UI/UntitledProject1/UntitledProject1Content/UI_Widgets/UI_TreeView.qml</file>
+	<file alias="file.png">../UI/Userspace/Files/mimetypes/file.png</file>
+	<file alias="folder.png">../UI/Userspace/Files/mimetypes/folder.png</file>
+    </qresource>
+</RCC>

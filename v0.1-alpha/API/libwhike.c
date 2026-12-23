@@ -16,7 +16,8 @@ double asqrt(double x) {
 	if (x == 0) return 0.0;
 	double res = x;
 	double prev = 0;
-	while (afabs(res - prev) > 1e-7) {
+	int iter = 0;
+	while (afabs(res - prev) > 1e-7 && iter++ < 100) {
 		prev = res;
 		res = 0.5 * (res + x / res);
 	}
@@ -101,4 +102,45 @@ uint64_t atick_sec(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec;
+}
+
+int astring_eigc(const char *a, const char *b) {
+	if (!a || !b) return 0;
+
+	while (*a && *b) {
+		char ca = *a;
+		char cb = *b;
+
+		if (ca >= 'A' && ca <= 'Z')
+		 	ca += 'a' - 'A';
+
+		if (cb >= 'A' && cb <= 'Z')
+			cb += 'a' - 'A';
+
+		if (ca != cb)
+			return 0;
+
+		a++;
+		b++;
+	}
+
+	return *a == '\0' && *b == '\0';
+}
+
+int astring_copy(char *destination, size_t capacity, const char *source)
+{
+    size_t length;
+
+    if (!destination || !source || capacity == 0)
+        return 0;
+
+    length = strlen(source);
+
+    if (length >= capacity) {
+        destination[0] = '\0';
+        return 0;
+    }
+
+    memcpy(destination, source, length + 1);
+    return 1;
 }

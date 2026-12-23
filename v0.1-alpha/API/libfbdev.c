@@ -25,12 +25,21 @@ void* handle = NULL;
 void* font_h = NULL;
 bool eye_shield = false;
 static bool invert_colors = false;
+static bool dirty_fb_error_reported = false;
 extern void _png_RdCallback(png_structp png_ptr, png_bytep outBytes, png_size_t byteCountToRead);
-void AutumnAPI_DrawPix(FbDev* fb, int x, int y, uint32_t color) {
-	if (x >= 0 && x < fb->w && y >= 0 && y < fb->h) {
-        	uint8_t* row_start = ((uint8_t*)fb->bk_bf) + (y * fb->stride);
-        	((uint32_t*)row_start)[x] = color;
-    	}
+static bool rotating = false;
+
+void AutumnAPI_DrawPix(FbDev* fb, int x, int y, uint32_t color)
+{
+    if (!fb || !fb->bk_bf)
+        return;
+
+    if (x < 0 || y < 0 || x >= fb->w || y >= fb->h)
+        return;
+
+    fb->bk_bf[
+        (size_t)y * (fb->stride / sizeof(uint32_t)) + x
+    ] = color;
 }
 
 void AutumnAPI_DrawLine(FbDev* fb, int x0, int y0, int x1, int y1, uint32_t color) {
@@ -208,7 +217,7 @@ void AutumnAPI_DrawString(FbDev* fb, FT_Face face, const char* text, int x, int 
     uint8_t tb = color & 0xFF;
 
     while (*ptr) {
-        uint32_t cp = AutumnAPI_UnicodeTF8(&ptr);
+        uint32_t cp = AutumnAPI_UnicodeTF8(&ptr, NULL);
         if (cp == 0) break;
 
         if (FT_Load_Char(face, cp, FT_LOAD_RENDER | FT_LOAD_TARGET_NORMAL)) continue;
@@ -265,15 +274,23 @@ void AutumnAPI_DrawButton(FbDev* fb, FT_Face face, int x, int y, int w, int h, i
     int icon_h = icon ? icon->h : 0;
 
     int text_w = 0;
-    if (text && text[0] != '\0') {
-        for (int i = 0; text[i] != '\0'; i++) {
-            FT_Load_Char(face, text[i], FT_LOAD_RENDER);
-            text_w += face->glyph->advance.x >> 6;
+    int text_h = 0;
+    int ascender = 0;
+    int descender = 0;
+
+    if (face) {
+        if (text && text[0] != '\0') {
+            for (int i = 0; text[i] != '\0'; i++) {
+                FT_Load_Char(face, text[i], FT_LOAD_RENDER);
+                text_w += face->glyph->advance.x >> 6;
+            }
+        }
+        if (face->size) {
+            ascender  = face->size->metrics.ascender >> 6;
+            descender = face->size->metrics.descender >> 6;
+            text_h = ascender - descender;
         }
     }
-    int ascender  = face->size->metrics.ascender >> 6;
-    int descender = face->size->metrics.descender >> 6;
-    int text_h = ascender - descender;
     
     int has_icon = (icon != NULL && icon->buffer != NULL);
     int has_text = (text != NULL && text[0] != '\0');
@@ -348,8 +365,8 @@ void AutumnAPI_DrawTextbox(FbDev* fb, FT_Face face, int x, int y, int w, int h, 
     uint32_t final_text_color = has_text ? text_color : 0xFF888888;
 
     int padding_x = 10;
-    int ascender  = face->size->metrics.ascender >> 6;
-    int descender = face->size->metrics.descender >> 6;
+    int ascender  = (face && face->size) ? (face->size->metrics.ascender >> 6) : 10;
+    int descender = (face && face->size) ? (face->size->metrics.descender >> 6) : 0;
 
     int tx = x + padding_x;
     int ty = y + (h / 2) + ((ascender + descender) >> 1);
@@ -378,11 +395,12 @@ void AutumnAPI_DrawWindowBody(FbDev *fb, int x, int y, int w, int h, int r, uint
 
 
 void AutumnAPI_DrawGifAni(FbDev* fb, GifFileType* gif, int x, int y, int idx) {
-	if (!gif || idx < 0 || idx >= gif->ImageCount) return;
+	if (!fb || !fb->bk_bf || !gif || idx < 0 || idx >= gif->ImageCount) return;
 
 	SavedImage* frame = &gif->SavedImages[idx];
 	GifImageDesc* desc = &frame->ImageDesc;
 	ColorMapObject* cmap = desc->ColorMap ? desc->ColorMap : gif->SColorMap;
+	if (!cmap || !cmap->Colors) return;
 
 	int trans_idx = -1;
 	for (int k = 0; k < frame->ExtensionBlockCount; k++) {
@@ -418,17 +436,17 @@ void AutumnAPI_DrawGifAni(FbDev* fb, GifFileType* gif, int x, int y, int idx) {
     	}
 }
 
-
-int AutumnAPI_Init(FbDev* fb, const char *path)
+int AutumnAPI_Init(FbDev* fb, const char *path, const char *connector)
 {
-    if (!fb || !symb || !symb->fbd || !symb->fbd->InitFbCard)
+    if (!fb || !path || !connector ||
+        !symb || !symb->fbd || !symb->fbd->InitFbCard)
         return -1;
 
     fb->hal_ctx = calloc(1, sizeof(DRMStruct));
     if (!fb->hal_ctx)
         return -1;
 
-    if (symb->fbd->InitFbCard(fb->hal_ctx, path) != 0) {
+    if (symb->fbd->InitFbCard(fb->hal_ctx, path, connector) != 0) {
         printf("Turning to terminal.\n");
         free(fb->hal_ctx);
         fb->hal_ctx = NULL;
@@ -439,14 +457,23 @@ int AutumnAPI_Init(FbDev* fb, const char *path)
     fb->w = fb->hal_ctx->width;
     fb->h = fb->hal_ctx->height;
     fb->fb_ptr = (uint32_t*)fb->hal_ctx->ptr;
-    fb->stride = fb->hal_ctx->stride;
+    fb->stride = fb->w * sizeof(uint32_t);
+
     fb->r_off = fb->hal_ctx->r_off;
     fb->g_off = fb->hal_ctx->g_off;
     fb->b_off = fb->hal_ctx->b_off;
 
-    printf("R:%d, G:%d, B:%d\n", fb->r_off, fb->g_off, fb->b_off);
-    printf("height: %d, stride: %d, malloc size: %lu\n",
-           fb->h, fb->stride, (unsigned long)((size_t)fb->h * fb->stride));
+    if (fb->hal_ctx->bpp != 32) {
+        fprintf(stderr, "Unsupported framebuffer bpp: %u\n",
+                fb->hal_ctx->bpp);
+
+        if (symb->fbd->ResetFbCard)
+            symb->fbd->ResetFbCard(fb->hal_ctx, 1);
+
+        free(fb->hal_ctx);
+        fb->hal_ctx = NULL;
+        return -1;
+    }
 
     fb->bk_bf = calloc(1, (size_t)fb->h * fb->stride);
 
@@ -462,21 +489,38 @@ int AutumnAPI_Init(FbDev* fb, const char *path)
     return 0;
 }
 
+void AutumnAPI_URandom(FbDev* fb)
+{
+    if (!fb || !fb->fb_ptr)
+        return;
 
-void AutumnAPI_URandom(FbDev* fb) {
-	int ur_fd = _AutumnSys_ioOpen("/dev/urandom", A_RDONLY, 0); //Glitch test XD
-	if (ur_fd < 0) return;
-	
-	uint32_t pixel;
-	for (int i = 0; i < (fb->w * fb->h); i++) {
-        	read(ur_fd, &pixel, sizeof(uint32_t));
-        	fb->fb_ptr[i] = pixel;
-    	}
+    int ur_fd = _AutumnSys_ioOpen("/dev/urandom", A_RDONLY, 0); //Glitch test XD
+    if (ur_fd < 0)
+        return;
 
-    	close(ur_fd);
+    size_t stride_pixels = fb->stride / sizeof(uint32_t);
+
+    for (int y = 0; y < fb->h; y++) {
+        for (int x = 0; x < fb->w; x++) {
+            uint32_t pixel;
+
+            if (read(ur_fd, &pixel, sizeof(pixel)) != sizeof(pixel))
+                goto done; 
+
+            fb->fb_ptr[(size_t)y * stride_pixels + x] = pixel; // Directly write to the framebuffer
+        }
+    }
+
+done:
+    close(ur_fd);
+}
+
+void AutumnAPI_RotateScreen(bool enabled) {
+    rotating = enabled;
 }
 
 void AutumnAPI_ClearFb(FbDev* fb, uint32_t color) {
+	if (!fb || !fb->bk_bf) return;
 	for (int y = 0; y < fb->h; y++) {
 		for (int x = 0; x < fb->w; x++) {
 			fb->bk_bf[y * (fb->stride / 4) + x] = color;
@@ -486,16 +530,40 @@ void AutumnAPI_ClearFb(FbDev* fb, uint32_t color) {
 
 int AutumnAPI_FbRefresh(FbDev* fb)
 {
-    if (!fb || !fb->hal_ctx || !fb->bk_bf || !fb->hal_ctx->ptr)
+    if (!fb || !fb->hal_ctx || !fb->bk_bf ||
+        !fb->hal_ctx->ptr || fb->stride <= 0)
         return -1;
 
     uint32_t* src = fb->bk_bf;
     uint32_t* dst = (uint32_t*)fb->hal_ctx->ptr;
 
+    int physical_w = fb->hal_ctx->width;
+    int physical_h = fb->hal_ctx->height;
+
+    size_t src_stride = fb->stride / sizeof(uint32_t);
+    size_t dst_stride = fb->hal_ctx->stride / sizeof(uint32_t);
+
+    if (rotating) {
+        if (fb->w != physical_h || fb->h != physical_w)
+            return -1;
+        } 
+    else {
+        if (fb->w != physical_w || fb->h != physical_h)
+            return -1;
+    }
     for (int y = 0; y < fb->h; y++) {
         for (int x = 0; x < fb->w; x++) {
-            int i = y * (fb->stride / 4) + x;
-            uint32_t p = src[i];
+
+            /* 90 derece saat yönünde */
+            int px = x;
+            int py = y;
+
+            if (rotating) {
+                px = y;
+                py = physical_h - 1 - x;
+            }
+
+            uint32_t p = src[(size_t)y * src_stride + x];
 
             uint8_t r = (p >> fb->r_off) & 0xFF;
             uint8_t g = (p >> fb->g_off) & 0xFF;
@@ -507,21 +575,24 @@ int AutumnAPI_FbRefresh(FbDev* fb)
                 b = 255 - b;
             }
 
-            if (eye_shield) {
-                int alpha = 30;
-                r = (r * (255 - alpha) + 255 * alpha) / 255;
-                g = (g * (255 - alpha) + 180 * alpha) / 255;
-                b = (b * (255 - alpha) + 100 * alpha) / 255;
-            }
+            
+            if (px < 0 || py < 0 || px >= physical_w || py >= physical_h)
+                continue;
 
-            dst[i] = (r << fb->r_off) |
-                     (g << fb->g_off) |
-                     (b << fb->b_off);
+            dst[(size_t)py * dst_stride + px] =
+                (r << fb->r_off) |
+                (g << fb->g_off) |
+                (b << fb->b_off);
         }
     }
 
-    if (symb && symb->fbd && symb->fbd->FbFlip)
-        symb->fbd->FbFlip(fb->hal_ctx);
+    if (drmModeDirtyFB(fb->hal_ctx->fd, fb->hal_ctx->fb_id, NULL, 0) < 0) {
+        if (!dirty_fb_error_reported) {
+            perror("drmModeDirtyFB");
+            dirty_fb_error_reported = true;
+        }
+        return -1;
+    }
 
     return 0;
 }
@@ -530,4 +601,32 @@ void AutumnAPI_FbReset(DRMStruct* fb)
 {
     if (fb && symb && symb->fbd && symb->fbd->ResetFbCard)
         symb->fbd->ResetFbCard(fb, 1);
+}
+
+static void api_draw_text(FbDev* fb, FT_Face face, const char* text,
+                          int x, int y, uint32_t color)
+{
+    AutumnAPI_DrawString(fb, face, text, x, y, color, 16);
+}
+
+void api_init(SYM_TAB* target_symb)
+{
+    static GFX_API graphics_api = {
+        .DrawLine = AutumnAPI_DrawLine,
+        .DrawImage = AutumnAPI_DrawImg,
+        .DrawTriangle = AutumnAPI_DrawTriangle,
+        .DrawButton = AutumnAPI_DrawButton,
+        .InitFb = AutumnAPI_Init,
+        .RefreshScreen = AutumnAPI_FbRefresh,
+        .DrawGif = AutumnAPI_DrawGifAni,
+        .Clear = AutumnAPI_ClearFb,
+        .Text = api_draw_text,
+        .DrawRectangle = AutumnAPI_DrawRect,
+        .DrawWindow = AutumnAPI_DrawWindowBody,
+        .GetStrWidth = AutumnAPI_GetStringWidth,
+        .DrawTextbox = AutumnAPI_DrawTextbox
+    };
+
+    if (target_symb)
+        target_symb->gfx = &graphics_api;
 }

@@ -25,10 +25,17 @@ int AutumnAPI_LoadMp3(const char* path) {
 
 	if (mp3dec_load(&mp3d, path, &new_info, NULL, NULL) != 0) return -1;
 
-        if (!symb || !symb->snd->InitSound || symb->snd->InitSound(&hw, new_info.channels, new_info.hz) != 0) {
+	if (!symb || !symb->snd || !symb->snd->InitSound || symb->snd->InitSound(&hw, new_info.channels, new_info.hz) != 0) {
 		perror("API - InitSound");
+		if (new_info.buffer) free(new_info.buffer);
 		return -2;
 	}
+
+	if (ctx.info.buffer) {
+		free(ctx.info.buffer);
+		ctx.info.buffer = NULL;
+	}
+
 	ctx.info = new_info;
 	ctx.pcm_cursor = ctx.info.buffer;
 	ctx.samples_left = ctx.info.samples;
@@ -39,7 +46,7 @@ int AutumnAPI_LoadMp3(const char* path) {
         printf("channels: %d\n", ctx.info.channels);
         printf("supported total sample: %d\n", (int)ctx.info.samples);
 
-	if (symb && symb->snd->SetVol) {
+	if (symb && symb->snd && symb->snd->SetVol) {
 		symb->snd->SetVol(&hw, 70);
 	}
 	return 0;
@@ -67,12 +74,12 @@ int AutumnAPI_PlayAudio(const char *sndev) {
                 int written = 0;
 
                 if (sndev && strstr(sndev, "dsp") != NULL) {
-                        if (symb && symb->snd->WritePCM) {
+                        if (symb && symb->snd && symb->snd->WritePCM) {
                                 written = symb->snd->WritePCM(&hw, ctx.pcm_cursor, ctx.samples_left);
                         }
                 }
                 else {
-                        if (symb && symb->snd->CompSndWrite) {
+                        if (symb && symb->snd && symb->snd->CompSndWrite) {
                                 written = symb->snd->CompSndWrite(&hw, ctx.pcm_cursor, ctx.samples_left);
                         }
                 }
@@ -124,8 +131,12 @@ int AutumnAPI_Replay(void) {
 }
 
 void AutumnAPI_PCMCleanup(void) {
-    if (symb && symb->snd->CloseSound) {
+    if (symb && symb->snd && symb->snd->CloseSound) {
         symb->snd->CloseSound(&hw);
+    }
+    if (ctx.info.buffer) {
+        free(ctx.info.buffer);
+        ctx.info.buffer = NULL;
     }
     ctx.playing = 0;
 }	
@@ -135,7 +146,27 @@ int AutumnAPI_GetPlayingStatus(void) {
 }
 
 void AutumnAPI_SetVolume(int volume) {
-	if (symb && symb->snd->SetVol) {
+	if (symb && symb->snd && symb->snd->SetVol) {
 		symb->snd->SetVol(&hw, volume);
 	}
 }
+
+void api_init(SYM_TAB* target_symb) {
+    static MP3_PLAYER_API mp3_api = {
+        .LoadMp3 = AutumnAPI_LoadMp3,
+        .GetFileTime = AutumnAPI_PlayTime,
+        .Play = (PlayAudio_t)AutumnAPI_PlayAudio,
+        .Stop = AutumnAPI_StopAudio,
+        .Pause = AutumnAPI_Pause,
+        .Resume = AutumnAPI_Resume,
+        .Replay = AutumnAPI_Replay,
+        .CleanPcmMemory = AutumnAPI_PCMCleanup,
+        .Volume = AutumnAPI_SetVolume,
+        .Status = AutumnAPI_GetPlayingStatus
+    };
+
+    if (target_symb) {
+        target_symb->mp3p = &mp3_api;
+    }
+}
+

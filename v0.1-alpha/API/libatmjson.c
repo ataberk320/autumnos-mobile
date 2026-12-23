@@ -3,6 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <cJSON.h>
+#include "../include/SymbolTable/table.h"
+#include "../libwhike/astring.h"
 
 char *AutumnAPI_JSONCreateRequest(const char *ep, const char *act, int id) {
     if (ep == NULL || act == NULL)
@@ -54,4 +56,42 @@ int AutumnAPI_JSONParseResp(const char *str, char *out_stat, int max_len)
     cJSON_Delete(root);
     return result_code;
 }
+
+int AutumnAPI_JSONGetString(const void *raw_object, const char *key, char *destination, size_t capacity, int required) {
+	const cJSON *item;
+        const cJSON *object = (const cJSON *)raw_object;
+	if (!object || !key || !destination || capacity == 0)
+        	return 0;
+
+    	destination[0] = '\0';
+
+
+	item = cJSON_GetObjectItemCaseSensitive(object, key);
+	
+	if (!item) {
+		return required ? 0 : 1;
+	}
+
+	if (!cJSON_IsString(item) || !item->valuestring) return 0;
+	
+	return astring_copy(destination, capacity, item->valuestring);
+}
+
+int AutumnAPI_JSONGetStringOpt(const void *object, const char *key, char *destination, size_t capacity) {
+	return AutumnAPI_JSONGetString(object, key, destination, capacity, 0);
+}
+
+void api_init(SYM_TAB* target_symb) {
+    static JSON_API json_api = {
+        .CreateRequest = AutumnAPI_JSONCreateRequest,
+        .ParseResp = AutumnAPI_JSONParseResp,
+	.GetString = AutumnAPI_JSONGetString,
+	.GetOptionalString = AutumnAPI_JSONGetStringOpt
+    };
+
+    if (target_symb) {
+        target_symb->json = &json_api;
+    }
+}
+
 

@@ -6,6 +6,7 @@
 #include <unistd.h>
 #include <sys/sysinfo.h>
 #include <dirent.h>
+#include "../include/SymbolTable/table.h"
 
 unsigned long AutumnAPI_GetTotRAM_MB(void) {
 	struct sysinfo i;
@@ -68,4 +69,18 @@ int AutumnAPI_CheckProcess(const char *name) {
     closedir(dir);
     return running;
 }
+
+void api_init(SYM_TAB* target_symb) {
+    static TASK_API task_api = {
+        .TotalRAM = AutumnAPI_GetTotRAM_MB,
+        .FreeRAM = AutumnAPI_GetFrRam_MB,
+        .GetProc = AutumnAPI_GetProc,
+        .CheckStat = AutumnAPI_CheckProcess
+    };
+
+    if (target_symb) {
+        target_symb->task = &task_api;
+    }
+}
+
 

@@ -11,6 +11,7 @@
 #include <unistd.h>
 #include "../include/item_ui/AutumnImage.h"
 #include "../include/HAL/io.h" //added missing headers
+#include "../include/SymbolTable/table.h"
 #include <string.h>
 
 //AutumnIO implemented PNG loader callback.
@@ -81,7 +82,7 @@ GifFileType* AutumnAPI_LoadGif(const char* path) {
         
 AutumnImage* AutumnAPI_LoadImg(const char* path) {
     int fp = _AutumnSys_ioOpen(path, 0, 0); //AutumnIO implementation
-    if (!fp) return NULL;
+    if (fp < 0) return NULL;
     //error controls
     png_structp png = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
     if (!png) {
@@ -107,11 +108,31 @@ AutumnImage* AutumnAPI_LoadImg(const char* path) {
     png_read_update_info(png, info);
 
     AutumnImage* img = malloc(sizeof(AutumnImage));
+    if (!img) {
+        png_destroy_read_struct(&png, &info, NULL);
+        _AutumnSys_ioClose(fp);
+        return NULL;
+    }
+
     img->w = png_get_image_width(png, info);
     img->h = png_get_image_height(png, info);
-    img->buffer = malloc(img->w * img->h * sizeof(uint32_t));
+    img->buffer = malloc((size_t)img->w * (size_t)img->h * sizeof(uint32_t));
+    if (!img->buffer) {
+        free(img);
+        png_destroy_read_struct(&png, &info, NULL);
+        _AutumnSys_ioClose(fp);
+        return NULL;
+    }
 
     png_bytep* rows = malloc(sizeof(png_bytep) * img->h);
+    if (!rows) {
+        free(img->buffer);
+        free(img);
+        png_destroy_read_struct(&png, &info, NULL);
+        _AutumnSys_ioClose(fp);
+        return NULL;
+    }
+
     for(int i = 0; i < img->h; i++) {
         rows[i] = (png_bytep)&img->buffer[i * img->w];
     }
@@ -134,4 +155,15 @@ void AutumnAPI_FreeGif(GifFileType* gif) {
 int AutumnAPI_GetFrameCount(GifFileType* gif) {
     if (!gif) return 0;
     return gif->ImageCount;
+}
+
+void api_init(SYM_TAB* target_symb) {
+    static IMG_API image_api = {
+        .LdGif = AutumnAPI_LoadGif,
+        .LdImg = AutumnAPI_LoadImg,
+        .CountGif = AutumnAPI_GetFrameCount
+    };
+
+    if (target_symb)
+        target_symb->img = &image_api;
 }

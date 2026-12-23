@@ -2,6 +2,7 @@
 #include <openssl/ssl.h>
 #include <openssl/err.h>
 #include <openssl/x509.h>
+#include "../include/SymbolTable/table.h"
 
 SSL_CTX *tls = NULL;
 // we have an path already.
@@ -45,6 +46,18 @@ int AutumnAPI_HostnameConf(SSL *ssl, const char *hname) {
         	return 0;
     	}
 
-    	return 0;
+    	return 1;
 }
+
+void api_init(SYM_TAB* target_symb) {
+    static SSL_API ssl_api = {
+        .TLS = AutumnAPI_TLSSec,
+        .ConfigureHostname = (HostnameConf_t)AutumnAPI_HostnameConf
+    };
+
+    if (target_symb) {
+        target_symb->ssl = &ssl_api;
+    }
+}
+
 	
