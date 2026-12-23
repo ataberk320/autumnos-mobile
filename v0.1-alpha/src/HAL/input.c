@@ -37,10 +37,6 @@ int hal_msdevinit(void) {
 					ioctl(fd, EVIOCGNAME(sizeof(name) - 1), name);
 
 					printf("libmshal: Success: Found Input Device: '%s' on %s\n", name, path);
-
-					if (ioctl(fd, EVIOCGRAB, 1) < 0) {
-						perror("libmshal: Error: EVIOCGRAB failed");
-					}
 					
 					closedir(dp);
 					return fd;
@@ -61,7 +57,6 @@ int hal_msdevread(int fd, struct input_event *ev) {
 
 void hal_msdevclose(int fd) {
 	if (fd >= 0) {
-		ioctl(fd, EVIOCGRAB, 0);
 		close(fd);
 	}
 }
